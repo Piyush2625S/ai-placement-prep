@@ -205,6 +205,11 @@ p  { font-size: 15px; line-height: 1.7; color: var(--muted); }
 }
 
 /* ── Floating orbs (hero background) ── */
+.orb-parallax {
+  position: absolute; inset: 0;
+  transition: transform 0.5s cubic-bezier(0.19,1,0.22,1);
+  will-change: transform;
+}
 .orb {
   position: absolute; border-radius: 50%;
   filter: blur(60px); opacity: 0.18;
@@ -219,6 +224,44 @@ p  { font-size: 15px; line-height: 1.7; color: var(--muted); }
   0%, 100% { transform: translate(0,0) scale(1); }
   33%       { transform: translate(20px,-20px) scale(1.04); }
   66%       { transform: translate(-15px,15px) scale(0.96); }
+}
+
+/* ── Rotating mesh glow (adds depth behind orbs, same 3 accent colors only) ── */
+.mesh-glow {
+  position: absolute; inset: -25%;
+  opacity: 0.35;
+  background: conic-gradient(from 180deg at 50% 50%,
+    var(--indigo) 0deg, transparent 80deg,
+    var(--coral) 160deg, transparent 240deg,
+    var(--sky) 320deg, var(--indigo) 360deg);
+  filter: blur(140px);
+  mix-blend-mode: multiply;
+  animation: meshRotate 40s linear infinite;
+  pointer-events: none;
+}
+@keyframes meshRotate { to { transform: rotate(360deg); } }
+
+/* ── Dot grid, slow drift ── */
+.dot-grid { animation: dotDrift 22s ease-in-out infinite; }
+@keyframes dotDrift {
+  0%, 100% { background-position: 0px 0px; }
+  50%      { background-position: 14px 14px; }
+}
+
+/* ── Cursor-following spotlight for interactive cards ── */
+.spotlight-card { position: relative; overflow: hidden; }
+.spotlight-card::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(circle 180px at var(--sx,50%) var(--sy,50%), rgba(75,63,114,0.10), transparent 70%);
+  opacity: 0; transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+.spotlight-card:hover::before { opacity: 1; }
+
+/* ── Skeleton pulse for stat loading (uses existing .shimmer) ── */
+.stat-skeleton {
+  width: 64px; height: 34px; border-radius: 8px;
 }
 
 /* ── Word-by-word entrance ── */

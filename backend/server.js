@@ -29,6 +29,16 @@ app.use('/api/auth',      require('./routes/auth'))
 app.use('/api/questions', require('./routes/questions'))
 app.use('/api/sessions',  require('./routes/sessions'))
 
+app.get('/api/models', async (req, res) => {
+  const response = await fetch('https://api.groq.com/openai/v1/models', {
+    headers: {
+      'Authorization': `Bearer ${process.env.GROQ_API_KEY}`
+    }
+  })
+  const data = await response.json()
+  res.json(data)
+})
+
 app.get('/', (req, res) => res.json({ message: 'PrepAI API running' }))
 
 const PORT = process.env.PORT || 5000

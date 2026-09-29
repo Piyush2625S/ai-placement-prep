@@ -11,11 +11,10 @@ async function callAIJson(prompt) {
       'Authorization': `Bearer ${process.env.GROQ_API_KEY}`
     },
     body: JSON.stringify({
-      model: 'llama-3.3-70b-versatile',
+      model: 'openai/gpt-oss-20b',
       messages: [{ role: 'user', content: prompt }],
       temperature: 0.7,
-      max_tokens: 4096,
-      response_format: { type: 'json_object' }
+      max_tokens: 800
     })
   })
   const data = await res.json()
@@ -35,10 +34,10 @@ async function callAIText(prompt) {
       'Authorization': `Bearer ${process.env.GROQ_API_KEY}`
     },
     body: JSON.stringify({
-      model: 'llama-3.3-70b-versatile',
+      model: 'openai/gpt-oss-20b',
       messages: [{ role: 'user', content: prompt }],
       temperature: 0.7,
-      max_tokens: 4096,
+      max_tokens: 800,
     })
   })
   const data = await res.json()
@@ -68,25 +67,37 @@ router.post('/generate', protect, async (req, res) => {
       return res.status(400).json({ message: 'Company and round are required' })
     }
 
-    const prompt = `Generate exactly 5 ${roundName} interview questions for ${companyName}.
-Return a JSON object with a "questions" array of exactly 5 items.
-Each item: id (number 1-5), question (string), difficulty (Easy/Medium/Hard), topic (string).
+    const COMPANY_TIERS = {
+      google: 'FAANG', amazon: 'FAANG', microsoft: 'FAANG', meta: 'FAANG', apple: 'FAANG',
+      flipkart: 'Product', uber: 'Product', razorpay: 'Product', phonepe: 'Product', paytm: 'Product',
+      swiggy: 'Startup', zepto: 'Startup', cred: 'Startup', meesho: 'Startup', groww: 'Startup',
+      tcs: 'Service', infosys: 'Service', wipro: 'Service', cognizant: 'Service', accenture: 'Service',
+      startup: 'Startup', product: 'Product',
+    }
+    const tier = COMPANY_TIERS[company] || 'Product'
 
-Company difficulty context — follow this strictly:
-- Service companies (TCS, Infosys, Wipro, Cognizant, Accenture): EASY to MEDIUM only. Basic problems. Arrays, strings, simple patterns, basic recursion. No graphs, no DP, no advanced trees.
-- Product companies (Flipkart, Uber, Razorpay, PhonePe, Paytm, Swiggy, Zepto, CRED, Meesho, Groww): MEDIUM to HARD. Standard DSA, system thinking.
-- FAANG (Google, Amazon, Microsoft, Meta, Apple): HARD. Advanced DSA, optimization, edge cases.
-- Generic Startup: MEDIUM. Practical problems.
+    const prompt = `Generate 5 ${roundName} interview questions for ${companyName}.
+You must respond with ONLY a raw JSON array. No explanation, no markdown, no code blocks.
+Start your response with [ and end with ].
+Each item must have: id (number 1-5), question (string), difficulty (Easy or Medium or Hard), topic (string).
 
-Current company: ${companyName}. Current round: ${roundName}.
+Round rules:
+- DSA: algorithms and data structures only
+- Technical: CS fundamentals, OOP, DBMS, OS only
+- Aptitude: quantitative and logical reasoning only
+- HR: behavioural questions only
 
-STRICT round rules:
-- DSA: ONLY algorithms and data structures. No theory, no HR, no system design.
-- Technical: ONLY CS fundamentals — OOP, DBMS, OS, networking. No coding problems.
-- Aptitude: ONLY quantitative, logical reasoning, verbal. No coding.
-- HR: ONLY behavioural questions based on ${companyName} values. No technical content.
+Difficulty distribution — strictly follow this:
+${tier === 'FAANG'
+  ? 'Questions 1: Easy, Question 2: Medium, Questions 3-4: Hard, Question 5: Hard'
+  : tier === 'Service'
+  ? 'Questions 1-2: Easy, Questions 3-4: Easy, Question 5: Medium'
+  : 'Question 1: Easy, Questions 2-3: Medium, Questions 4-5: Hard'}
 
-Keep each question under 100 words.`
+Each question difficulty field must exactly match the distribution above.
+
+Example format:
+[{"id":1,"question":"example question","difficulty":"Easy","topic":"Arrays"},{"id":2,"question":"example question","difficulty":"Hard","topic":"Trees"}]`
 
     const raw = await callAIJson(prompt)
     const parsed = parseJSON(raw)
