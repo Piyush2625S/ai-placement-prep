@@ -283,14 +283,17 @@ function MobileNavigation({ user, onLogout, open, onClose }) {
 }
 
 // ── Company row (table-style) ─────────────────────────
-function CompanyRow({ company, sessions, onStart }) {
-  const [expanded,      setExpanded]      = useState(false)
+function CompanyRow({ company, sessions, onStart, expanded, onToggle }) {
   const [selectedRound, setSelectedRound] = useState(null)
   const tc            = TAG[company.tag]
   const tier          = COMPANY_TIERS[company.id] || 'Product'
   const syllabus      = SYLLABUS[tier] || SYLLABUS.Product
   const totalSessions = Object.values(sessions).reduce((a, b) => a + b, 0)
   const roundSyllabus = selectedRound ? syllabus[selectedRound.id] : null
+
+  useEffect(() => {
+    if (!expanded) setSelectedRound(null)
+  }, [expanded])
 
   return (
     <div style={{
@@ -302,7 +305,7 @@ function CompanyRow({ company, sessions, onStart }) {
       marginBottom: '8px',
     }}>
       {/* Row header */}
-      <button aria-expanded={expanded} aria-controls={`company-panel-${company.id}`} onClick={() => { setExpanded(e => !e); setSelectedRound(null) }} className="company-row-header" style={{
+      <button aria-expanded={expanded} aria-controls={`company-panel-${company.id}`} onClick={() => onToggle(company.id)} className="company-row-header" style={{
         width: '100%', padding: '12px 16px',
         background: 'none', border: 'none',
         display: 'grid',
@@ -383,10 +386,14 @@ function CompanyRow({ company, sessions, onStart }) {
 
       {/* Expanded panel */}
       <div id={`company-panel-${company.id}`} style={{
-        maxHeight: expanded ? '500px' : '0',
+        maxHeight: expanded ? 'var(--company-panel-height, 500px)' : '0',
+        opacity: expanded ? 1 : 0,
+        visibility: expanded ? 'visible' : 'hidden',
         overflow: 'hidden',
-        transition: 'max-height 0.35s cubic-bezier(0.19,1,0.22,1)',
-      }} className="company-expanded">
+        transition: expanded
+          ? 'max-height 300ms ease, opacity 300ms ease, visibility 0s'
+          : 'max-height 300ms ease, opacity 300ms ease, visibility 0s 300ms',
+      }} className="company-expanded" aria-hidden={!expanded} inert={!expanded ? '' : undefined}>
         <div style={{ borderTop: '1px solid #F0EDF6', padding: '16px 20px 20px', background: '#FAFAF8' }}>
 
           <p style={{ fontSize: '11px', fontWeight: '700', color: '#8A8496', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '12px', fontFamily: 'Baloo 2, sans-serif' }}>
@@ -484,6 +491,7 @@ export default function Dashboard() {
   const [visible,   setVisible]   = useState(false)
   const [dashboardError, setDashboardError] = useState('')
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [expandedId, setExpandedId] = useState(null)
 
   const loadDashboard = () => {
     setLoading(true)
@@ -508,6 +516,9 @@ export default function Dashboard() {
   const logout      = () => { localStorage.clear(); navigate('/login') }
   const handleStart = (company, round) => {
     navigate(`/session?company=${company.id}&companyName=${company.name}&round=${round.id}&roundName=${round.name}`)
+  }
+  const toggleCompany = (companyId) => {
+    setExpandedId(current => current === companyId ? null : companyId)
   }
 
   const displayName = user.name?.split(' ')
@@ -829,7 +840,7 @@ export default function Dashboard() {
                 </div>
 
                 {/* Filters */}
-                <div style={{ display: 'flex', gap: '5px' }}>
+                <div className="filter-chips" style={{ display: 'flex', gap: '5px' }}>
                   {tags.map(t => (
                     <button key={t} onClick={() => setFilterTag(t)} style={{
                       padding: '5px 12px',
@@ -870,6 +881,8 @@ export default function Dashboard() {
                 company={company}
                 sessions={summary[company.id] || { dsa: 0, technical: 0, aptitude: 0, hr: 0 }}
                 onStart={handleStart}
+                expanded={expandedId === company.id}
+                onToggle={toggleCompany}
               />
             )) : (
               <div style={{ padding: '40px', textAlign: 'center', background: '#fff', border: '1px dashed #E7E4EE', borderRadius: '10px' }}>
