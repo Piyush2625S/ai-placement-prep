@@ -2,6 +2,7 @@ import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Link } from 'react-router-dom'
 import API from '../api/axios'
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 
 export default function Resume() {
   const navigate = useNavigate()
@@ -18,6 +19,11 @@ export default function Resume() {
     setExtracting(true)
     setError('')
     try {
+      if (file.size > 5 * 1024 * 1024) {
+        setError('Please upload a PDF or TXT file under 5MB.')
+        return
+      }
+
       if (file.type === 'text/plain') {
         const text = await file.text()
         setResume(text)
@@ -25,21 +31,16 @@ export default function Resume() {
         return
       }
 
-      if (file.type !== 'application/pdf') {
+      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
+      if (!isPdf) {
         setError('Please upload a PDF or TXT file.')
         return
       }
 
       const arrayBuffer = await file.arrayBuffer()
 
-      // Dynamically import pdfjs
-      const pdfjs = await import('pdfjs-dist/legacy/build/pdf')
-
-      // Use the legacy worker which is more compatible with Vite
-      pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-        'pdfjs-dist/legacy/build/pdf.worker.js',
-        import.meta.url
-      ).toString()
+      const pdfjs = await import('pdfjs-dist/build/pdf.mjs')
+      pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
 
       const loadingTask = pdfjs.getDocument({ data: new Uint8Array(arrayBuffer) })
       const pdf = await loadingTask.promise
@@ -62,7 +63,8 @@ export default function Resume() {
       setResume(cleaned)
       setFileName(file.name)
 
-    } catch {
+    } catch (err) {
+      console.error('PDF error:', err)
       setError('Failed to read PDF. Try saving it as a different PDF version or use a TXT file.')
     } finally {
       setExtracting(false)
