@@ -6,6 +6,7 @@ const answerSchema = new mongoose.Schema({
   aiFeedback:   { type: String, required: true },
   idealAnswer:  { type: String, required: true },
   score:        { type: Number, required: true, min: 0, max: 10 },
+  weakAreas:    { type: [String], default: [] },
 })
 
 const sessionSchema = new mongoose.Schema({

@@ -114,7 +114,7 @@ export default function Session() {
   }
 
   const nextQuestion = () => {
-    const saved = { question: questions[current].question, userAnswer: answer, aiFeedback: feedback.feedback, idealAnswer: feedback.idealAnswer, score: feedback.score }
+    const saved = { question: questions[current].question, userAnswer: answer, aiFeedback: feedback.feedback, idealAnswer: feedback.idealAnswer, score: feedback.score, weakAreas: feedback.weakAreas || [] }
     const updated = [...allAnswers, saved]
     setAllAnswers(updated)
     if (current + 1 >= questions.length) { saveSession(updated) }
