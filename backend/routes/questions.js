@@ -1,6 +1,78 @@
 const express = require('express')
 const router = express.Router()
 const protect = require('../middleware/auth')
+const User = require('../models/User')
+
+const ROLE_GUIDE = {
+  SDE: {
+    dsaDifficultyLimit: 'Hard',
+    dsaTopics: 'algorithms and data structures only',
+    technicalTopics: 'OOP, DBMS, OS, networks, and system design basics',
+  },
+  'SDE-2': {
+    dsaDifficultyLimit: 'Hard',
+    dsaTopics: 'algorithms and data structures only',
+    technicalTopics: 'OOP, DBMS, OS, networks, system design basics, low-level design, and high-level design',
+  },
+  'Frontend Developer': {
+    dsaDifficultyLimit: 'Medium',
+    dsaTopics: 'arrays, strings, and hashing only',
+    technicalTopics: 'JavaScript, React, HTML/CSS, browser internals, and web performance',
+  },
+  'Backend Developer': {
+    dsaDifficultyLimit: 'Medium',
+    dsaTopics: 'algorithms and data structures only',
+    technicalTopics: 'REST APIs, databases and indexing, authentication, caching, concurrency, and system design basics',
+  },
+  'Full Stack Developer': {
+    dsaDifficultyLimit: 'Medium',
+    dsaTopics: 'algorithms and data structures only',
+    technicalTopics: 'a mix of JavaScript, React, Node.js, APIs, and databases',
+  },
+  'Data Analyst': {
+    dsaDifficultyLimit: 'Easy',
+    dsaTopics: 'arrays, strings, and SQL-style logic; easy problems only, with no hard algorithms',
+    technicalTopics: 'SQL, statistics, Excel, data cleaning, and visualization',
+  },
+  'Data Scientist': {
+    dsaDifficultyLimit: 'Medium',
+    dsaTopics: 'algorithms and data structures only',
+    technicalTopics: 'Python, statistics, machine learning basics, pandas, and SQL',
+  },
+  'ML Engineer': {
+    dsaDifficultyLimit: 'Medium',
+    dsaTopics: 'algorithms and data structures only',
+    technicalTopics: 'machine learning and deep learning fundamentals, model evaluation, deployment, and Python',
+  },
+  'DevOps Engineer': {
+    dsaDifficultyLimit: 'Easy',
+    dsaTopics: 'algorithms and data structures only',
+    technicalTopics: 'Linux, networking, Docker, CI/CD, and cloud basics',
+  },
+  'Product Manager': {
+    dsaDifficultyLimit: 'Hard',
+    dsaTopics: 'logical and analytical problem solving only, with no coding',
+    technicalTopics: 'product thinking and metrics',
+  },
+}
+
+const TIER_DIFFICULTIES = {
+  FAANG: ['Easy', 'Medium', 'Hard', 'Hard', 'Hard'],
+  Service: ['Easy', 'Easy', 'Easy', 'Easy', 'Medium'],
+  Product: ['Easy', 'Medium', 'Medium', 'Hard', 'Hard'],
+  Startup: ['Easy', 'Medium', 'Medium', 'Hard', 'Hard'],
+}
+
+const DIFFICULTY_RANK = { Easy: 0, Medium: 1, Hard: 2 }
+
+function getRoleName(user) {
+  const role = user?.targetRole?.trim()
+  return ROLE_GUIDE[role] ? role : 'SDE'
+}
+
+function formatDifficulties(difficulties) {
+  return difficulties.map((difficulty, index) => `Question ${index + 1}: ${difficulty}`).join(', ')
+}
 
 // ── With JSON mode — for structured question generation ──
 async function callAIJson(prompt) {
@@ -67,6 +139,10 @@ router.post('/generate', protect, async (req, res) => {
       return res.status(400).json({ message: 'Company and round are required' })
     }
 
+    const user = await User.findById(req.userId).select('targetRole')
+    const role = getRoleName(user)
+    const roleGuide = ROLE_GUIDE[role]
+
     const COMPANY_TIERS = {
       google: 'FAANG', amazon: 'FAANG', microsoft: 'FAANG', meta: 'FAANG', apple: 'FAANG',
       flipkart: 'Product', uber: 'Product', razorpay: 'Product', phonepe: 'Product', paytm: 'Product',
@@ -75,24 +151,29 @@ router.post('/generate', protect, async (req, res) => {
       startup: 'Startup', product: 'Product',
     }
     const tier = COMPANY_TIERS[company] || 'Product'
+    const tierDifficulties = TIER_DIFFICULTIES[tier]
+    const difficultyLimit = round.toLowerCase() === 'dsa' ? roleGuide.dsaDifficultyLimit : 'Hard'
+    const difficulties = tierDifficulties.map(difficulty =>
+      DIFFICULTY_RANK[difficulty] > DIFFICULTY_RANK[difficultyLimit] ? difficultyLimit : difficulty
+    )
+    const hrRoleRule = round.toLowerCase() === 'hr'
+      ? `\nFor this HR round, tailor behavioural questions to the responsibilities of a ${role}.`
+      : ''
 
     const prompt = `Generate 5 ${roundName} interview questions for ${companyName}.
+The candidate is applying for the role of ${role}.
 You must respond with ONLY a raw JSON array. No explanation, no markdown, no code blocks.
 Start your response with [ and end with ].
 Each item must have: id (number 1-5), question (string), difficulty (Easy or Medium or Hard), topic (string).
 
 Round rules:
-- DSA: algorithms and data structures only
-- Technical: CS fundamentals, OOP, DBMS, OS only
+- DSA: ${roleGuide.dsaTopics}
+- Technical: ${roleGuide.technicalTopics}
 - Aptitude: quantitative and logical reasoning only
-- HR: behavioural questions only
+- HR: behavioural questions only${hrRoleRule}
 
-Difficulty distribution — strictly follow this:
-${tier === 'FAANG'
-  ? 'Questions 1: Easy, Question 2: Medium, Questions 3-4: Hard, Question 5: Hard'
-  : tier === 'Service'
-  ? 'Questions 1-2: Easy, Questions 3-4: Easy, Question 5: Medium'
-  : 'Question 1: Easy, Questions 2-3: Medium, Questions 4-5: Hard'}
+Difficulty distribution for the ${tier} company tier — strictly follow this:
+${formatDifficulties(difficulties)}
 
 Each question difficulty field must exactly match the distribution above.
 
@@ -123,7 +204,11 @@ router.post('/feedback', protect, async (req, res) => {
       return res.status(400).json({ message: 'Question and answer are required' })
     }
 
+    const user = await User.findById(req.userId).select('targetRole')
+    const role = getRoleName(user)
+
     const prompt = `You are a strict interviewer at ${company} evaluating a candidate answer.
+The candidate is applying for ${role}; judge the answer for that role.
 
 Question: ${question}
 Candidate Answer: ${userAnswer}
