@@ -62,8 +62,7 @@ export default function Resume() {
       setResume(cleaned)
       setFileName(file.name)
 
-    } catch (err) {
-      console.error('PDF error:', err)
+    } catch {
       setError('Failed to read PDF. Try saving it as a different PDF version or use a TXT file.')
     } finally {
       setExtracting(false)
@@ -122,7 +121,7 @@ export default function Resume() {
         </button>
       </nav>
 
-      <main style={{ flex: 1, maxWidth: '780px', margin: '0 auto', width: '100%', padding: 'clamp(32px, 5vw, 56px) clamp(16px, 4vw, 40px)' }}>
+      <main className="resume-main" style={{ flex: 1, maxWidth: '780px', margin: '0 auto', width: '100%', padding: 'clamp(32px, 5vw, 56px) clamp(16px, 4vw, 40px)' }}>
 
         {/* Header */}
         <div style={{ marginBottom: '32px' }}>
@@ -146,10 +145,15 @@ export default function Resume() {
           <>
             {/* Upload zone */}
             <div
+              role="button"
+              tabIndex={0}
+              aria-label="Upload resume PDF or TXT"
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') fileRef.current?.click() }}
               onClick={() => fileRef.current?.click()}
               onDrop={handleDrop}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
+              className="resume-upload"
               style={{
                 border: `2px dashed ${dragging ? 'var(--coral)' : fileName ? 'var(--indigo-2)' : 'var(--line)'}`,
                 borderRadius: 'var(--radius)',
@@ -166,6 +170,8 @@ export default function Resume() {
               }}
             >
               <input
+                id="resume-file"
+                aria-label="Resume file"
                 ref={fileRef}
                 type="file"
                 accept=".pdf,.txt"
@@ -175,7 +181,7 @@ export default function Resume() {
 
               {extracting ? (
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px' }}>
-                  <div style={{
+                  <div role="status" aria-label="Reading resume" style={{
                     width: '40px', height: '40px', borderRadius: '50%',
                     border: '3px solid var(--line)', borderTop: '3px solid var(--coral)',
                     animation: 'spin 0.7s linear infinite',
@@ -235,7 +241,7 @@ export default function Resume() {
               )}
             </div>
 
-            {error && <div className="error-box" style={{ marginBottom: '16px' }}>{error}</div>}
+            {error && <div className="error-box" role="alert" style={{ marginBottom: '16px' }}>{error}</div>}
 
             {/* Optional: manual text fallback */}
             {fileName && resume && (
@@ -243,7 +249,9 @@ export default function Resume() {
                 <summary style={{ fontSize: '13px', color: 'var(--muted)', cursor: 'pointer', marginBottom: '8px' }}>
                   Preview extracted text ↓
                 </summary>
+                <label htmlFor="resume-preview" style={{ display: 'block', fontSize: '12px', color: 'var(--muted)', marginBottom: '6px' }}>Preview extracted text</label>
                 <textarea
+                  id="resume-preview"
                   value={resume}
                   onChange={e => setResume(e.target.value)}
                   rows={8}
@@ -265,8 +273,8 @@ export default function Resume() {
               disabled={!resume.trim() || loading}
               style={{ width: '100%', padding: '14px', fontSize: '15px', borderRadius: '12px', marginBottom: '40px' }}>
               {loading ? (
-                <span style={{ display: 'flex', alignItems: 'center', gap: '10px', justifyContent: 'center' }}>
-                  <span style={{ width: '16px', height: '16px', borderRadius: '50%', border: '2px solid rgba(255,255,255,0.3)', borderTop: '2px solid #fff', animation: 'spin 0.7s linear infinite', display: 'inline-block' }} />
+                <span role="status" aria-label="Analyzing resume" style={{ display: 'flex', alignItems: 'center', gap: '10px', justifyContent: 'center' }}>
+                  <span aria-hidden="true" style={{ width: '16px', height: '16px', borderRadius: '50%', border: '2px solid rgba(255,255,255,0.3)', borderTop: '2px solid #fff', animation: 'spin 0.7s linear infinite', display: 'inline-block' }} />
                   Analyzing your resume...
                 </span>
               ) : 'Analyze resume →'}

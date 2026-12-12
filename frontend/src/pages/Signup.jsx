@@ -83,8 +83,8 @@ export default function Signup() {
       localStorage.setItem('token', data.token)
       localStorage.setItem('user', JSON.stringify(data.user))
       navigate('/dashboard')
-    } catch (err) {
-      setError(err.response?.data?.message || 'Something went wrong')
+    } catch {
+      setError('We couldn’t create your account. Please check your details and try again.')
     } finally {
       setLoading(false)
     }
@@ -128,25 +128,25 @@ export default function Signup() {
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <div>
-              <label className="field-label">Full name *</label>
-              <input className="input" type="text" name="name" placeholder="Your full name"
+              <label className="field-label" htmlFor="signup-name">Full name *</label>
+              <input id="signup-name" className="input" type="text" name="name" placeholder="Your full name"
                 value={form.name} onChange={handleChange} required />
             </div>
 
             <div>
-              <label className="field-label">Email *</label>
-              <input className="input" type="email" name="email" placeholder="you@college.edu"
+              <label className="field-label" htmlFor="signup-email">Email *</label>
+              <input id="signup-email" className="input" type="email" name="email" placeholder="you@college.edu"
                 value={form.email} onChange={handleChange} required />
             </div>
 
             <div>
-              <label className="field-label">Password *</label>
+              <label className="field-label" htmlFor="signup-password">Password *</label>
               <div style={{ position: 'relative' }}>
-                <input className="input" type={showPassword ? 'text' : 'password'}
+                <input id="signup-password" className="input" type={showPassword ? 'text' : 'password'}
                   name="password" placeholder="Min. 8 characters"
                   value={form.password} onChange={handleChange} required
                   style={{ paddingRight: '44px' }} />
-                <button type="button" onClick={() => setShowPassword(s => !s)} style={{
+                <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword(s => !s)} style={{
                   position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)',
                   background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', display: 'flex', padding: '4px',
                 }}>
@@ -156,17 +156,17 @@ export default function Signup() {
               <PasswordStrength password={form.password} />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <div className="signup-form-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <div>
-                <label className="field-label">Course *</label>
-                <select className="input" name="course" value={form.course} onChange={handleChange} required style={{ cursor: 'pointer' }}>
+                <label className="field-label" htmlFor="signup-course">Course *</label>
+                <select id="signup-course" className="input" name="course" value={form.course} onChange={handleChange} required style={{ cursor: 'pointer' }}>
                   <option value="">Select</option>
                   {['B.Tech CSE', 'B.Tech CSE (AI)', 'B.Tech IT', 'B.Tech ECE', 'B.Tech Other', 'MCA', 'BCA', 'M.Tech', 'MBA', 'Other'].map(o => <option key={o}>{o}</option>)}
                 </select>
               </div>
               <div>
-                <label className="field-label">Passing year *</label>
-                <select className="input" name="passingYear" value={form.passingYear} onChange={handleChange} required style={{ cursor: 'pointer' }}>
+                <label className="field-label" htmlFor="signup-year">Passing year *</label>
+                <select id="signup-year" className="input" name="passingYear" value={form.passingYear} onChange={handleChange} required style={{ cursor: 'pointer' }}>
                   <option value="">Year</option>
                   {years.map(y => <option key={y}>{y}</option>)}
                 </select>
@@ -174,20 +174,20 @@ export default function Signup() {
             </div>
 
             <div>
-              <label className="field-label">College name</label>
-              <input className="input" type="text" name="college" placeholder="e.g. VIT Vellore (optional)"
+              <label className="field-label" htmlFor="signup-college">College name</label>
+              <input id="signup-college" className="input" type="text" name="college" placeholder="e.g. VIT Vellore (optional)"
                 value={form.college} onChange={handleChange} />
             </div>
 
             <div>
-              <label className="field-label">Target role</label>
-              <select className="input" name="targetRole" value={form.targetRole} onChange={handleChange} style={{ cursor: 'pointer' }}>
+              <label className="field-label" htmlFor="signup-role">Target role</label>
+              <select id="signup-role" className="input" name="targetRole" value={form.targetRole} onChange={handleChange} style={{ cursor: 'pointer' }}>
                 <option value="">Select (optional)</option>
                 {['SDE', 'SDE-2', 'Data Analyst', 'Data Scientist', 'DevOps Engineer', 'Product Manager', 'Frontend Developer', 'Backend Developer', 'Full Stack Developer', 'ML Engineer'].map(o => <option key={o}>{o}</option>)}
               </select>
             </div>
 
-            {error && <div className="error-box">{error}</div>}
+            {error && <div className="error-box" role="alert">{error}</div>}
 
             <button className="btn btn-primary" type="submit"
               disabled={loading || !passwordValid()}

@@ -34,7 +34,7 @@ function SmartContent({ text, isIdeal = false }) {
           const code  = lines.slice(1, -1).join('\n')
           return (
             <SyntaxHighlighter key={i} language={lang} style={oneLight}
-              customStyle={{ margin: 0, borderRadius: '10px', fontSize: '13px', border: '1px solid var(--line)' }}>
+              customStyle={{ margin: 0, borderRadius: '10px', fontSize: '13px', border: '1px solid var(--line)', maxWidth: '100%', overflowX: 'auto' }}>
               {code}
             </SyntaxHighlighter>
           )
@@ -93,7 +93,7 @@ export default function Session() {
     try {
       const { data } = await API.post('/questions/generate', { company, companyName, round, roundName })
       setQuestions(data.questions); setStep(STEPS.QUESTION)
-    } catch { setError('Failed to generate questions. Check your backend is running.') }
+    } catch { setError("We couldn't prepare your questions. Please try again.") }
   }, [company, companyName, round, roundName])
 
   useEffect(() => {
@@ -109,7 +109,7 @@ export default function Session() {
         question: questions[current].question, userAnswer: answer, company: companyName, round: roundName,
       })
       setFeedback(data); setStep(STEPS.FEEDBACK)
-    } catch { setError('Failed to get feedback. Try again.') }
+    } catch { setError("We couldn't score your answer. Please try again.") }
     finally { setSubmitting(false) }
   }
 
@@ -134,12 +134,12 @@ export default function Session() {
 
   if (step === STEPS.LOADING) return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '16px', background: 'var(--bg)' }}>
-      <div style={{ width: '44px', height: '44px', borderRadius: '50%', border: '3px solid var(--line)', borderTop: '3px solid var(--coral)', animation: 'spin 0.8s linear infinite' }} />
+      <div role="status" aria-label="Loading interview questions" style={{ width: '44px', height: '44px', borderRadius: '50%', border: '3px solid var(--line)', borderTop: '3px solid var(--coral)', animation: 'spin 0.8s linear infinite' }} />
       <p style={{ fontSize: '14px', color: 'var(--muted)', fontFamily: 'Baloo 2, sans-serif', fontWeight: '600' }}>
         Generating {roundName} questions for {companyName}...
       </p>
       {error && (
-        <div className="error-box" style={{ maxWidth: '400px', textAlign: 'center' }}>
+        <div className="error-box" role="alert" style={{ maxWidth: '400px', textAlign: 'center' }}>
           {error}<br />
           <button onClick={generateQuestions} style={{ marginTop: '8px', color: 'var(--coral)', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', fontSize: '13px' }}>
             Try again
@@ -197,7 +197,7 @@ export default function Session() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '28px' }}>
           {allAnswers.map((a, i) => (
             <div key={i} className="card" style={{ padding: '18px 20px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
+              <div className="scorecard-breakdown-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
                 <div style={{ flex: 1 }}>
                   <p style={{ fontSize: '14px', fontWeight: '600', color: 'var(--ink)', fontFamily: 'Baloo 2, sans-serif', marginBottom: '6px', lineHeight: 1.4 }}>
                     Q{i + 1}. {a.question}
@@ -278,8 +278,8 @@ export default function Session() {
 
             {step === STEPS.QUESTION && (
               <div>
-                <label className="field-label" style={{ marginBottom: '10px' }}>Your answer</label>
-                <textarea value={answer} onChange={e => setAnswer(e.target.value)}
+                <label className="field-label" htmlFor="session-answer" style={{ marginBottom: '10px' }}>Your answer</label>
+                <textarea id="session-answer" value={answer} onChange={e => setAnswer(e.target.value)}
                   placeholder="Type your answer here. Be as detailed as you would in a real interview..."
                   rows={10}
                   style={{
@@ -293,7 +293,7 @@ export default function Session() {
                   onFocus={e => { e.target.style.borderColor = 'var(--indigo-2)'; e.target.style.boxShadow = '0 0 0 3px rgba(107,91,154,0.12)' }}
                   onBlur={e  => { e.target.style.borderColor = 'var(--line)'; e.target.style.boxShadow = 'none' }}
                 />
-                {error && <div className="error-box" style={{ marginTop: '10px' }}>{error}</div>}
+                {error && <div className="error-box" role="alert" style={{ marginTop: '10px', display: 'flex', justifyContent: 'space-between', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>{error}<button className="btn btn-ghost" type="button" onClick={submitAnswer} style={{ minHeight: '44px' }}>Retry</button></div>}
                 <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '16px' }}>
                   <button className="btn btn-primary" onClick={submitAnswer}
                     disabled={!answer.trim() || submitting}
@@ -307,7 +307,7 @@ export default function Session() {
             {step === STEPS.FEEDBACK && feedback && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
 
-                <div className="card" style={{ padding: '22px 24px', display: 'flex', alignItems: 'flex-start', gap: '20px', flexWrap: 'wrap' }}>
+                <div className="card feedback-card" style={{ padding: '22px 24px', display: 'flex', alignItems: 'flex-start', gap: '20px', flexWrap: 'wrap' }}>
                   <ScoreRing score={feedback.score} max={10} size={72} />
                   <div style={{ flex: 1, minWidth: '200px' }}>
                     <div style={{ fontFamily: 'Baloo 2, sans-serif', fontSize: '15px', fontWeight: '700', color: 'var(--indigo)', marginBottom: '6px' }}>

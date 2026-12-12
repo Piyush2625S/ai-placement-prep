@@ -28,8 +28,8 @@ export default function Login() {
       localStorage.setItem('token', data.token)
       localStorage.setItem('user', JSON.stringify(data.user))
       navigate('/dashboard')
-    } catch (err) {
-      setError(err.response?.data?.message || 'Something went wrong')
+    } catch {
+      setError('We couldn’t sign you in. Please check your details and try again.')
     } finally {
       setLoading(false)
     }
@@ -78,20 +78,20 @@ export default function Login() {
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div>
-              <label className="field-label">Email</label>
-              <input className="input" type="email" name="email"
+              <label className="field-label" htmlFor="login-email">Email</label>
+              <input id="login-email" className="input" type="email" name="email"
                 placeholder="you@college.edu"
                 value={form.email} onChange={handleChange} required />
             </div>
 
             <div>
-              <label className="field-label">Password</label>
+              <label className="field-label" htmlFor="login-password">Password</label>
               <div style={{ position: 'relative' }}>
-                <input className="input" type={showPassword ? 'text' : 'password'}
+                <input id="login-password" className="input" type={showPassword ? 'text' : 'password'}
                   name="password" placeholder="••••••••"
                   value={form.password} onChange={handleChange} required
                   style={{ paddingRight: '44px' }} />
-                <button type="button" onClick={() => setShowPassword(s => !s)} style={{
+                <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword(s => !s)} style={{
                   position: 'absolute', right: '12px', top: '50%',
                   transform: 'translateY(-50%)',
                   background: 'none', border: 'none', cursor: 'pointer',
@@ -102,7 +102,7 @@ export default function Login() {
               </div>
             </div>
 
-            {error && <div className="error-box">{error}</div>}
+            {error && <div className="error-box" role="alert">{error}</div>}
 
             <button className="btn btn-primary" type="submit" disabled={loading}
               style={{ width: '100%', padding: '13px', fontSize: '15px', borderRadius: '12px' }}>
